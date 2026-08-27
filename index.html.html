@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>MisTareas — Ivy Lee</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{min-height:100vh;background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);font-family:'Segoe UI',sans-serif;padding:24px 16px 100px;}
+.container{max-width:680px;margin:0 auto;}
+h1{color:#fff;font-size:28px;font-weight:800;text-align:center;letter-spacing:-1px;}
+.subtitle{color:rgba(255,255,255,0.75);text-align:center;margin:4px 0 6px;font-size:13px;}
+.date-label{color:rgba(255,255,255,0.9);text-align:center;font-size:13px;font-weight:600;margin-bottom:18px;}
+.sync-badge{text-align:center;margin-bottom:14px;}
+.sync-badge span{background:rgba(255,255,255,0.2);color:#fff;font-size:11px;font-weight:700;padding:4px 12px;border-radius:20px;}
+.sync-badge span.syncing{background:rgba(245,158,11,0.4);}
+.sync-badge span.error{background:rgba(239,68,68,0.4);}
+.tabs{display:flex;gap:8px;margin-bottom:18px;}
+.tab{flex:1;padding:10px;border:none;border-radius:12px;font-size:13px;font-weight:700;cursor:pointer;transition:all 0.2s;}
+.tab.active{background:#fff;color:#6366f1;box-shadow:0 4px 12px rgba(0,0,0,0.15);}
+.tab.inactive{background:rgba(255,255,255,0.2);color:#fff;}
+.stats{display:flex;gap:10px;margin-bottom:18px;}
+.stat{flex:1;border-radius:14px;padding:10px 8px;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,0.1);}
+.stat-val{font-size:22px;font-weight:800;}
+.stat-label{font-size:10px;color:#666;font-weight:600;margin-top:2px;}
+.rule-banner{background:rgba(255,255,255,0.15);border-radius:12px;padding:10px 14px;margin-bottom:16px;color:#fff;font-size:12px;text-align:center;}
+.task-list{display:flex;flex-direction:column;gap:10px;}
+.task{background:#fff;border-radius:16px;padding:14px 16px;display:flex;align-items:center;gap:12px;box-shadow:0 4px 16px rgba(0,0,0,0.08);transition:all 0.2s;cursor:grab;}
+.task.done{background:rgba(255,255,255,0.6);opacity:0.65;}
+.task.active-task{border:2px solid #f59e0b;box-shadow:0 4px 20px rgba(245,158,11,0.3);}
+.task.dragging{opacity:0.4;transform:scale(0.98);}
+.rank{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;flex-shrink:0;color:#fff;}
+.check-btn{width:26px;height:26px;border-radius:50%;border:2.5px solid #d1d5db;background:transparent;cursor:pointer;flex-shrink:0;font-size:13px;color:#fff;display:flex;align-items:center;justify-content:center;}
+.task-body{flex:1;min-width:0;}
+.task-title{font-weight:700;font-size:15px;color:#1f2937;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.task.done .task-title{text-decoration:line-through;color:#9ca3af;}
+.task-tags{display:flex;gap:5px;margin-top:4px;flex-wrap:wrap;align-items:center;}
+.tag{border-radius:6px;padding:2px 7px;font-size:10px;font-weight:700;}
+.active-badge{background:#fef3c7;color:#d97706;border-radius:6px;padding:2px 7px;font-size:10px;font-weight:800;}
+.del-btn{background:none;border:none;cursor:pointer;font-size:16px;color:#d1d5db;flex-shrink:0;padding:4px;}
+.drag-handle{color:#d1d5db;font-size:16px;cursor:grab;flex-shrink:0;}
+.backlog-task{background:#fff;border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:10px;box-shadow:0 2px 8px rgba(0,0,0,0.07);}
+.backlog-task .task-title{font-size:14px;}
+.add-today-btn{background:none;border:2px solid #6366f1;color:#6366f1;border-radius:8px;padding:4px 10px;font-size:11px;font-weight:700;cursor:pointer;flex-shrink:0;}
+.add-today-btn:disabled{border-color:#ccc;color:#ccc;cursor:not-allowed;}
+.empty{background:rgba(255,255,255,0.2);border-radius:16px;padding:28px;text-align:center;color:#fff;}
+.form-box{background:#fff;border-radius:18px;padding:20px;margin-bottom:16px;box-shadow:0 8px 32px rgba(0,0,0,0.15);display:none;margin-top:16px;}
+.form-box.visible{display:block;}
+.form-box h3{margin-bottom:14px;color:#333;font-size:15px;}
+.form-box input[type="text"]{width:100%;padding:10px 14px;border-radius:10px;border:2px solid #e5e7eb;font-size:15px;outline:none;margin-bottom:12px;}
+.form-row{display:flex;gap:8px;flex-wrap:wrap;}
+.form-row select{flex:1;min-width:110px;padding:8px 10px;border-radius:10px;border:2px solid #e5e7eb;font-size:13px;font-weight:600;}
+.form-actions{display:flex;gap:10px;margin-top:14px;}
+.btn-primary{flex:1;padding:10px;background:linear-gradient(135deg,#667eea,#764ba2);color:#fff;border:none;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;}
+.btn-secondary{padding:10px 16px;background:#f3f4f6;color:#666;border:none;border-radius:10px;font-size:14px;cursor:pointer;}
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:200;align-items:center;justify-content:center;padding:16px;}
+.modal-bg.visible{display:flex;}
+.modal{background:#fff;border-radius:20px;padding:24px;width:100%;max-width:500px;max-height:80vh;overflow-y:auto;}
+.modal h2{font-size:18px;margin-bottom:6px;color:#1f2937;}
+.modal p{font-size:13px;color:#6b7280;margin-bottom:16px;}
+.modal-task{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;border:2px solid #e5e7eb;margin-bottom:8px;cursor:pointer;transition:all 0.15s;}
+.modal-task.selected{border-color:#6366f1;background:#eef2ff;}
+.modal-task-title{flex:1;font-size:14px;font-weight:600;color:#1f2937;}
+.modal-actions{display:flex;gap:10px;margin-top:16px;}
+.fab{position:fixed;bottom:28px;right:28px;width:58px;height:58px;border-radius:50%;background:linear-gradient(135deg,#f43f5e,#f97316);color:#fff;font-size:28px;border:none;cursor:pointer;box-shadow:0 6px 24px rgba(244,63,94,0.5);display:flex;align-items:center;justify-content:center;z-index:100;}
+.plan-btn{position:fixed;bottom:28px;left:28px;padding:12px 18px;border-radius:14px;background:linear-gradient(135deg,#10b981,#059669);color:#fff;font-size:13px;font-weight:700;border:none;cursor:pointer;box-shadow:0 6px 20px rgba(16,185,129,0.4);z-index:100;}
+.loading{text-align:center;padding:40px;color:#fff;font-size:15px;}
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>✅ MisTareas</h1>
+  <p class="subtitle">Método Ivy Lee — Sincronizada en la nube ☁️</p>
+  <p class="date-label" id="date-label"></p>
+  <div class="sync-badge"><span id="sync-status">☁️ Conectando...</span></div>
+
+  <div id="app-content" style="display:none">
+    <div class="tabs">
+      <button class="tab active" id="tab-today" onclick="switchTab('today')">📅 Hoy</button>
+      <button class="tab inactive" id="tab-backlog" onclick="switchTab('backlog')">📋 Pendientes</button>
+    </div>
+
+    <div id="view-today">
+      <div class="stats">
+        <div class="stat" style="background:#fff"><div class="stat-val" style="color:#6366f1" id="st-today">0</div><div class="stat-label">Tareas hoy</div></div>
+        <div class="stat" style="background:#d1fae5"><div class="stat-val" style="color:#059669" id="st-done">0</div><div class="stat-label">Completadas</div></div>
+        <div class="stat" style="background:#fef3c7"><div class="stat-val" style="color:#d97706" id="st-left">0</div><div class="stat-label">Restantes</div></div>
+      </div>
+      <div class="rule-banner">🎯 <b>Regla Ivy Lee:</b> Máximo 6 tareas. Enfócate en la #1 antes de pasar a la siguiente.</div>
+      <div class="task-list" id="today-list"></div>
+    </div>
+
+    <div id="view-backlog" style="display:none">
+      <div class="rule-banner">📋 Tareas sin fecha asignada. Agrégalas a tu lista de hoy (máx. 6).</div>
+      <div class="task-list" id="backlog-list"></div>
+    </div>
+
+    <div class="form-box" id="form-box">
+      <h3>➕ Nueva Tarea</h3>
+      <input type="text" id="f-title" placeholder="¿Qué necesitas hacer?" onkeydown="if(event.key==='Enter')addTask()"/>
+      <div class="form-row">
+        <select id="f-category">
+          <option value="trabajo">Trabajo</option>
+          <option value="personal">Personal</option>
+          <option value="salud">Salud</option>
+          <option value="estudio">Estudio</option>
+          <option value="otro">Otro</option>
+        </select>
+        <select id="f-where">
+          <option value="today">📅 Para hoy</option>
+          <option value="backlog">📋 Pendientes</option>
+        </select>
+      </div>
+      <div class="form-actions">
+        <button class="btn-primary" onclick="addTask()">Agregar</button>
+        <button class="btn-secondary" onclick="toggleForm(false)">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="app-loading" class="loading">⏳ Cargando tus tareas...</div>
+</div>
+
+<!-- Plan Modal -->
+<div class="modal-bg" id="plan-modal">
+  <div class="modal">
+    <h2>🌙 Planificar mañana</h2>
+    <p>Selecciona hasta 6 tareas para mañana:</p>
+    <div id="plan-list"></div>
+    <div class="modal-actions">
+      <button class="btn-primary" onclick="confirmPlan()">Confirmar plan</button>
+      <button class="btn-secondary" onclick="closePlan()">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<button class="fab" id="fab" onclick="toggleForm(true)" style="display:none">+</button>
+<button class="plan-btn" id="plan-btn" onclick="openPlan()" style="display:none">🌙 Planificar mañana</button>
+
+<script>
+const CATS={trabajo:{label:"Trabajo",color:"#6366f1"},personal:{label:"Personal",color:"#f43f5e"},salud:{label:"Salud",color:"#10b981"},estudio:{label:"Estudio",color:"#f59e0b"},otro:{label:"Otro",color:"#8b5cf6"}};
+const RANK_COLORS=["#ef4444","#f97316","#f59e0b","#22c55e","#6366f1","#8b5cf6"];
+const STORAGE_KEY="ivylee_data";
+
+let data={today:[],backlog:[],nextId:1};
+let planSelected=[];
+let dragSrc=null;
+let saveTimer=null;
+
+// ── Cloud storage ──────────────────────────────────────────
+function setSyncStatus(msg,type="ok"){
+  const el=document.getElementById("sync-status");
+  el.textContent=msg;
+  el.className=type==="syncing"?"syncing":type==="error"?"error":"";
+}
+
+async function cloudLoad(){
+  try{
+    const res=await window.storage.get(STORAGE_KEY);
+    if(res&&res.value){
+      data=JSON.parse(res.value);
+      if(!data.nextId)data.nextId=Date.now();
+    } else {
+      // First time — seed with examples
+      data={
+        today:[
+          {id:1,title:"Revisar correos importantes",category:"trabajo",done:false},
+          {id:2,title:"Hacer ejercicio 30 min",category:"salud",done:false},
+          {id:3,title:"Leer capítulo del libro",category:"estudio",done:false},
+        ],
+        backlog:[
+          {id:4,title:"Llamar al banco",category:"personal",done:false},
+          {id:5,title:"Preparar presentación",category:"trabajo",done:false},
+        ],
+        nextId:10
+      };
+      await cloudSaveNow();
+    }
+    setSyncStatus("☁️ Sincronizado");
+  } catch(e){
+    setSyncStatus("⚠️ Sin conexión — modo local","error");
+    const local=localStorage.getItem(STORAGE_KEY+"_backup");
+    if(local)data=JSON.parse(local);
+  }
+  showApp();
+  render();
+}
+
+async function cloudSaveNow(){
+  try{
+    setSyncStatus("🔄 Guardando...","syncing");
+    await window.storage.set(STORAGE_KEY,JSON.stringify(data));
+    localStorage.setItem(STORAGE_KEY+"_backup",JSON.stringify(data));
+    setSyncStatus("☁️ Sincronizado");
+  } catch(e){
+    setSyncStatus("⚠️ Error al guardar","error");
+    localStorage.setItem(STORAGE_KEY+"_backup",JSON.stringify(data));
+  }
+}
+
+function save(){
+  clearTimeout(saveTimer);
+  saveTimer=setTimeout(cloudSaveNow,600);
+}
+
+function showApp(){
+  document.getElementById("app-loading").style.display="none";
+  document.getElementById("app-content").style.display="block";
+  document.getElementById("fab").style.display="flex";
+  document.getElementById("plan-btn").style.display="block";
+}
+
+// ── UI helpers ─────────────────────────────────────────────
+function toggleForm(show){
+  document.getElementById("form-box").classList.toggle("visible",show);
+  document.getElementById("fab").style.display=show?"none":"flex";
+  if(show){document.getElementById("f-title").value="";setTimeout(()=>document.getElementById("f-title").focus(),100);}
+}
+
+function switchTab(tab){
+  document.getElementById("view-today").style.display=tab==="today"?"block":"none";
+  document.getElementById("view-backlog").style.display=tab==="backlog"?"block":"none";
+  document.getElementById("tab-today").className="tab "+(tab==="today"?"active":"inactive");
+  document.getElementById("tab-backlog").className="tab "+(tab==="backlog"?"active":"inactive");
+}
+
+function today(){return new Date().toLocaleDateString("es-CL",{weekday:"long",year:"numeric",month:"long",day:"numeric"});}
+
+// ── Actions ────────────────────────────────────────────────
+function addTask(){
+  const title=document.getElementById("f-title").value.trim();
+  if(!title)return;
+  const where=document.getElementById("f-where").value;
+  if(where==="today"&&data.today.length>=6){alert("⚠️ Ya tienes 6 tareas hoy.\nEste es el límite del método Ivy Lee.\nAgrega la tarea a Pendientes.");return;}
+  data[where==="today"?"today":"backlog"].push({id:data.nextId++,title,category:document.getElementById("f-category").value,done:false});
+  save();render();toggleForm(false);
+}
+
+function toggleDone(id){
+  const t=data.today.find(x=>x.id===id);
+  if(t){t.done=!t.done;save();render();}
+}
+
+function removeTask(id,list){
+  data[list]=data[list].filter(x=>x.id!==id);
+  save();render();
+}
+
+function moveToToday(id){
+  if(data.today.length>=6){alert("⚠️ Ya tienes 6 tareas hoy.\nEl método Ivy Lee permite máximo 6.");return;}
+  const idx=data.backlog.findIndex(x=>x.id===id);
+  if(idx===-1)return;
+  data.today.push(data.backlog.splice(idx,1)[0]);
+  save();render();
+}
+
+// ── Drag & drop ────────────────────────────────────────────
+function onDragStart(e,id){dragSrc=id;setTimeout(()=>e.target.classList.add("dragging"),0);}
+function onDragEnd(e){e.target.classList.remove("dragging");document.querySelectorAll(".task").forEach(t=>t.classList.remove("drag-over"));}
+function onDragOver(e,id){e.preventDefault();if(dragSrc===id)return;document.querySelectorAll(".task").forEach(t=>t.classList.remove("drag-over"));e.currentTarget.classList.add("drag-over");}
+function onDrop(e,id){
+  e.preventDefault();
+  if(dragSrc===id)return;
+  const from=data.today.findIndex(x=>x.id===dragSrc);
+  const to=data.today.findIndex(x=>x.id===id);
+  if(from===-1||to===-1)return;
+  const[moved]=data.today.splice(from,1);
+  data.today.splice(to,0,moved);
+  save();render();
+}
+
+// ── Plan tomorrow ──────────────────────────────────────────
+function openPlan(){
+  planSelected=data.today.filter(t=>!t.done).map(t=>t.id);
+  renderPlanModal();
+  document.getElementById("plan-modal").classList.add("visible");
+}
+function closePlan(){document.getElementById("plan-modal").classList.remove("visible");}
+function togglePlanTask(id){
+  if(planSelected.includes(id)){planSelected=planSelected.filter(x=>x!==id);}
+  else{if(planSelected.length>=6){alert("Máximo 6 tareas.");return;}planSelected.push(id);}
+  renderPlanModal();
+}
+function renderPlanModal(){
+  const pool=[...data.today.filter(t=>!t.done),...data.backlog];
+  document.getElementById("plan-list").innerHTML=pool.map(t=>{
+    const sel=planSelected.includes(t.id);
+    const cat=CATS[t.category]||CATS.otro;
+    return`<div class="modal-task${sel?" selected":""}" onclick="togglePlanTask(${t.id})">
+      <span style="width:18px;height:18px;border-radius:50%;background:${sel?cat.color:"#e5e7eb"};display:inline-block;flex-shrink:0"></span>
+      <span class="modal-task-title">${t.title}</span>
+      <span class="tag" style="background:${cat.color}22;color:${cat.color}">${cat.label}</span>
+    </div>`;
+  }).join("")||"<p style='color:#9ca3af;text-align:center;padding:16px'>No hay tareas pendientes</p>";
+}
+function confirmPlan(){
+  const pool=[...data.today,...data.backlog];
+  const usedIds=new Set(planSelected);
+  data.today=planSelected.map(id=>pool.find(t=>t.id===id)).filter(Boolean).map(t=>({...t,done:false}));
+  data.backlog=[...data.today.filter(t=>!usedIds.has(t.id)),...data.backlog.filter(t=>!usedIds.has(t.id))];
+  save();render();closePlan();switchTab("today");
+}
+
+// ── Render ─────────────────────────────────────────────────
+function render(){
+  document.getElementById("date-label").textContent=today();
+  const done=data.today.filter(t=>t.done).length;
+  document.getElementById("st-today").textContent=data.today.length;
+  document.getElementById("st-done").textContent=done;
+  document.getElementById("st-left").textContent=data.today.length-done;
+
+  const firstUndone=data.today.findIndex(t=>!t.done);
+  const tl=document.getElementById("today-list");
+  tl.innerHTML=data.today.length===0
+    ?`<div class="empty"><div style="font-size:36px">📋</div><div style="font-weight:700;margin-top:8px">No hay tareas para hoy</div><div style="font-size:13px;margin-top:4px;opacity:0.8">Agrega hasta 6 con el botón +</div></div>`
+    :data.today.map((t,i)=>{
+      const cat=CATS[t.category]||CATS.otro;
+      const isActive=i===firstUndone&&!t.done;
+      return`<div class="task${t.done?" done":""}${isActive?" active-task":""}"
+        draggable="true"
+        ondragstart="onDragStart(event,${t.id})"
+        ondragend="onDragEnd(event)"
+        ondragover="onDragOver(event,${t.id})"
+        ondrop="onDrop(event,${t.id})">
+        <span class="drag-handle">⠿</span>
+        <span class="rank" style="background:${t.done?"#d1d5db":RANK_COLORS[i]||"#9ca3af"}">${i+1}</span>
+        <button class="check-btn" style="${t.done?`background:${cat.color};border-color:${cat.color}`:`border-color:${cat.color}`}" onclick="toggleDone(${t.id})">${t.done?"✓":""}</button>
+        <div class="task-body">
+          <div class="task-title">${t.title}</div>
+          <div class="task-tags">
+            <span class="tag" style="background:${cat.color}22;color:${cat.color}">${cat.label}</span>
+            ${isActive?`<span class="active-badge">⭐ Enfócate aquí</span>`:""}
+          </div>
+        </div>
+        <button class="del-btn" onclick="removeTask(${t.id},'today')">🗑</button>
+      </div>`;
+    }).join("");
+
+  const canAdd=data.today.length<6;
+  const bl=document.getElementById("backlog-list");
+  bl.innerHTML=data.backlog.length===0
+    ?`<div class="empty"><div style="font-size:36px">🎉</div><div style="font-weight:700;margin-top:8px">Sin tareas pendientes</div></div>`
+    :data.backlog.map(t=>{
+      const cat=CATS[t.category]||CATS.otro;
+      return`<div class="backlog-task" style="border-left:4px solid ${cat.color}">
+        <div class="task-body">
+          <div class="task-title">${t.title}</div>
+          <div class="task-tags"><span class="tag" style="background:${cat.color}22;color:${cat.color}">${cat.label}</span></div>
+        </div>
+        <button class="add-today-btn" onclick="moveToToday(${t.id})" ${canAdd?"":"disabled"}>${canAdd?"+ Hoy":"Hoy lleno"}</button>
+        <button class="del-btn" onclick="removeTask(${t.id},'backlog')">🗑</button>
+      </div>`;
+    }).join("");
+}
+
+cloudLoad();
+</script>
+</body>
+</html>
